@@ -13,6 +13,8 @@ https://github.com/user-attachments/assets/8e9a09b9-98d8-4f77-80d7-59ce1bbf5abe
 
 ---
 
+[![csv-rescue MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/waterdolphinkiller/csv-rescue/badges/card.svg)](https://glama.ai/mcp/servers/waterdolphinkiller/csv-rescue)
+
 ## What's New in v2.0 Engine
 
 1. **Plugin Registry Architecture (`packages/plugin-registry`)**: Register custom diagnostics (`registerDiagnostic`), custom repair rules with declarative parameter schema validation (`registerRule`), custom Region Packs (`registerRegionPack` — built-in `MY`, `SG`, `US`, `CN`), Business Data Packs (`registerBusinessPack`), and NL Plan Providers (`registerPlanProvider`) without touching core source files.
