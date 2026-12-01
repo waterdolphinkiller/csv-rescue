@@ -3,6 +3,11 @@
   "version": "2.4.0",
   "description": "A local-first CSV repair and data-cleaning workspace for people who work with spreadsheets, not code — with a v2.0 plugin streaming engine, AI-friendly Agent API, and zero-dependency MCP Server.",
   "type": "module",
+  "exports": {
+    "./importer": "./packages/importer/csv-rescue-importer.mjs",
+    "./importer/core": "./packages/importer/core.mjs",
+    "./*": "./*"
+  },
   "private": false,
   "license": "MIT",
   "keywords": [

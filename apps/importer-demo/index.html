@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CSV Rescue Importer demo</title>
+  <style>
+    body { font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; padding: 32px 16px; background: #f6f7f9; color: #1f2937; }
+    main { max-width: 860px; margin: 0 auto; display: grid; gap: 20px; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 14px; border-radius: 10px; overflow: auto; max-height: 320px; font-size: 12px; }
+    @media (prefers-color-scheme: dark) { body { background: #0b1120; color: #e5e7eb; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Embeddable CSV / Excel importer</h1>
+  <p>Drop a customer list. Columns are matched to the schema below, rows are checked, and your app receives clean JSON.</p>
+  <csv-rescue-importer id="importer"></csv-rescue-importer>
+  <h2>What your app receives</h2>
+  <pre id="out">Waiting for an import…</pre>
+</main>
+<script type="module">
+  import '../../packages/importer/csv-rescue-importer.mjs';
+  const importer = document.getElementById('importer');
+  importer.schema = {
+    fields: [
+      { key: 'email', label: 'Email', type: 'email', required: true, unique: true },
+      { key: 'name', label: 'Full name', required: true, aliases: ['customer', 'customer name'] },
+      { key: 'phone', label: 'Phone', type: 'phone' },
+      { key: 'zip', label: 'ZIP code', type: 'postal', aliases: ['postcode', 'postal code'] },
+      { key: 'signup', label: 'Signup date', type: 'date', dateOrder: 'MDY', aliases: ['order date'] },
+      { key: 'amount', label: 'Amount', type: 'number' },
+    ],
+  };
+  importer.addEventListener('csvrescue-complete', (e) => {
+    document.getElementById('out').textContent = JSON.stringify(e.detail.records, null, 2);
+  });
+</script>
+</body>
+</html>
