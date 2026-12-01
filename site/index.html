@@ -2154,6 +2154,29 @@ function inspectUtf8Bytes(bytes) {
  * @param {string} encodingId
  * @returns {{ text: string, replacementCount: number, controlCharCount: number, cjkCount: number, supported: boolean }}
  */
+// WHATWG windows-1252 code points for bytes 0x80-0x9F, the only range where it differs from Latin-1.
+// Decoded here instead of with TextDecoder because some Node versions and small-ICU builds decode
+// the 'windows-1252' label like ISO-8859-1 (0x80 -> U+0080 instead of €), which broke European CSVs on Linux CI.
+const WIN1252_HIGH = [
+  0x20ac, 0x0081, 0x201a, 0x0192, 0x201e, 0x2026, 0x2020, 0x2021, 0x02c6, 0x2030, 0x0160, 0x2039, 0x0152, 0x008d, 0x017d, 0x008f,
+  0x0090, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2013, 0x2014, 0x02dc, 0x2122, 0x0161, 0x203a, 0x0153, 0x009d, 0x017e, 0x0178,
+];
+
+function decodeWindows1252(bytes) {
+  let out = '';
+  const CHUNK = 8192;
+  for (let start = 0; start < bytes.length; start += CHUNK) {
+    const end = Math.min(bytes.length, start + CHUNK);
+    const codes = new Array(end - start);
+    for (let i = start; i < end; i++) {
+      const b = bytes[i];
+      codes[i - start] = b >= 0x80 && b <= 0x9f ? WIN1252_HIGH[b - 0x80] : b;
+    }
+    out += String.fromCharCode(...codes);
+  }
+  return out;
+}
+
 function decodeBytes(bytes, encodingId) {
   const spec = SUPPORTED_ENCODINGS.find((e) => e.id === encodingId) || SUPPORTED_ENCODINGS[1];
   let slice = bytes;
@@ -2167,8 +2190,12 @@ function decodeBytes(bytes, encodingId) {
   let text = '';
   let supported = true;
   try {
-    const decoder = new TextDecoder(spec.decoder, { fatal: false });
-    text = decoder.decode(slice);
+    if (spec.decoder === 'windows-1252') {
+      text = decodeWindows1252(slice);
+    } else {
+      const decoder = new TextDecoder(spec.decoder, { fatal: false });
+      text = decoder.decode(slice);
+    }
   } catch {
     supported = false;
     text = new TextDecoder('utf-8', { fatal: false }).decode(slice);

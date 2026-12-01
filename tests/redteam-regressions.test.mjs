@@ -83,7 +83,7 @@ test('Regression: OWASP formula injection in headers, whitespace/arithmetic bypa
   assert.equal(review.includes('<!--<script>'), false);
 });
 
-test('Regression: MCP --allow-dir blocks symlink escape outside sandbox', async () => {
+test('Regression: MCP --allow-dir blocks symlink escape outside sandbox', async (t) => {
   const base = await fs.mkdtemp(path.join(os.tmpdir(), 'csv-rescue-sym-'));
   const allowDir = path.join(base, 'allow');
   const evilDir = path.join(base, 'allow-evil');
@@ -92,7 +92,17 @@ test('Regression: MCP --allow-dir blocks symlink escape outside sandbox', async 
   const secretFile = path.join(evilDir, 'secret.csv');
   await fs.writeFile(secretFile, 'secret\nTOP_SECRET\n');
   const symlinkPath = path.join(allowDir, 'escape.csv');
-  await fs.symlink(secretFile, symlinkPath);
+  try {
+    await fs.symlink(secretFile, symlinkPath);
+  } catch (err) {
+    // Windows only allows file symlinks with admin rights or Developer Mode; Linux/macOS CI still runs this.
+    if (err.code === 'EPERM') {
+      await fs.rm(base, { recursive: true, force: true });
+      t.skip('creating file symlinks needs admin rights or Developer Mode on Windows');
+      return;
+    }
+    throw err;
+  }
 
   try {
     const check = assertPathAllowed(symlinkPath, [allowDir]);
