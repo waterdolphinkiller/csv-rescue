@@ -38,6 +38,55 @@ https://github.com/user-attachments/assets/8e9a09b9-98d8-4f77-80d7-59ce1bbf5abe
 
 ---
 
+## Embed a CSV / Excel Importer in Your App
+
+`<csv-rescue-importer>` is a drop-in, framework-free web component: an open-source alternative to hosted CSV importers. Your users drop a CSV, TSV, semicolon file or `.xlsx` sheet in any common encoding; the component matches their columns to **your** schema, checks every row, and hands your app clean JSON. The file never leaves the browser.
+
+```html
+<script type="module" src="https://cdn.jsdelivr.net/gh/waterdolphinkiller/csv-rescue@main/packages/importer/csv-rescue-importer.mjs"></script>
+
+<csv-rescue-importer id="importer"></csv-rescue-importer>
+<script type="module">
+  const importer = document.getElementById('importer');
+  importer.schema = {
+    fields: [
+      { key: 'email', label: 'Email', type: 'email', required: true, unique: true },
+      { key: 'name', label: 'Full name', required: true, aliases: ['customer name'] },
+      { key: 'zip', label: 'ZIP code', type: 'postal' },          // keeps leading zeros: 02138
+      { key: 'signup', label: 'Signup date', type: 'date', dateOrder: 'MDY' },
+      { key: 'plan', label: 'Plan', type: 'enum', options: ['Free', 'Pro', 'Team'] },
+      { key: 'mrr', label: 'MRR', type: 'number' },               // "$1,250.50", "(300)", "1.234,56 €"
+    ],
+  };
+  importer.addEventListener('csvrescue-complete', (e) => saveToYourApi(e.detail.records));
+</script>
+```
+
+What your users get, in three steps:
+
+1. **Upload**: drag and drop or click. Encoding (UTF-8, UTF-16, Windows-1252 and more) and delimiter are detected automatically; for Excel the first sheet is read.
+2. **Match columns**: each field is matched automatically (exact name, your `aliases`, or a close match such as "E-mail Address" → email), with sample values shown, and can be changed from a dropdown. Required fields must be matched before continuing.
+3. **Review**: rows that fail validation are listed with their spreadsheet row number and a plain-English reason. Valid rows can be imported right away, and the rows with problems can be downloaded as a CSV with a `problems` column to send back for fixing.
+
+| Field `type` | Accepts | Your app receives |
+|---|---|---|
+| `string` (default) | anything | trimmed text |
+| `number`, `integer` | `1,250.50`, `$1,250.50`, `(300)`, `RM -300`, `1.234,56 €` | number |
+| `email` | valid addresses | lower-cased address |
+| `date` | ISO and day-first dates; set `dateOrder: 'MDY'` for US files | `YYYY-MM-DD` |
+| `boolean` | yes/no, true/false, 1/0, y/n, x | `true` / `false` |
+| `phone` | 7–15 digits with spaces, dots, dashes or `+` | digits only |
+| `postal` | anything | text, leading zeros kept |
+| `enum` | one of `options` (case-insensitive) | the option as written in the schema |
+
+Other options: `required`, `unique` (duplicates are reported with the row they repeat), `aliases`. Text that spreadsheets would execute (`=`, `+`, `-`, `@`) is prefixed with `'` so exporting the records later is safe (`sanitize-formulas="false"` turns this off).
+
+**Attributes:** `schema` (JSON), `max-file-mb` (default 50), `sanitize-formulas`, `submit-label`. **Events:** `csvrescue-loaded`, `csvrescue-complete` (`{ records, errors, mapping, meta }`), `csvrescue-error`. **Methods:** `reset()`, `importFile(file)`. **Theming:** CSS custom properties `--csvr-accent`, `--csvr-bg`, `--csvr-fg`, `--csvr-muted`, `--csvr-border`, `--csvr-danger`, `--csvr-radius`, `--csvr-font`; dark mode follows the system.
+
+Prefer no UI? The same pipeline is available headless (browser or Node): `import { importTable } from 'csv-rescue/importer/core'`, then `await importTable(file, schema)` returns `{ records, errors, mapping, missingRequired, meta }`.
+
+Try it locally: serve the repo (for example `npx serve .`) and open `apps/importer-demo/index.html`.
+
 ## Quick Start
 
 ### 1. Open the Local Web App (Zero Build / Zero Server)
