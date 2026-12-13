@@ -79,6 +79,34 @@ test('Fault-tolerant Streaming Parser & AbortController: isolates unclosed quote
   );
 });
 
+test('header_comparison_respects_columns', () => {
+  const rule = { ruleId: 'remove_repeated_headers', params: {} };
+  const data = parseCsv('a|b,c\na,b|c\n', { delimiter: ',' });
+  const unchanged = executeRule(data, rule);
+  assert.equal(unchanged.removedRows, 0);
+  assert.deepEqual(unchanged.nextTable.rows, data.rows);
+
+  const mixed = parseCsv('a|b,c\na,b|c\n A|B , C \na|b|c\n', { delimiter: ',' });
+  const result = executeRule(mixed, rule);
+  assert.equal(result.removedRows, 1);
+  assert.deepEqual(result.nextTable.rows.map(r => r.cells), [['a', 'b|c'], ['a|b|c']]);
+  const restored = applyInversePatch(result.nextTable, result.inversePatch);
+  assert.deepEqual(restored.rows, mixed.rows);
+});
+
+test('invalid_date_suffix_preserves_input', () => {
+  for (const raw of ['2025-12-123', '2025-12-12 order 42', '2025-02-29T00:00:00Z',
+    ' 2024-02-29T24:00:00Z ', '2024-02-29T09:60', '2024-02-29T09:00:00+25:30']) {
+    assert.equal(normalizeDateString(raw), raw);
+  }
+  assert.equal(normalizeDateString('2024-02-29T09:00:00Z'), '2024-02-29');
+  assert.equal(normalizeDateString('2024-02-29T23:59:59.123-08:00'), '2024-02-29');
+  assert.equal(normalizeDateString('2024/2/29 09:30'), '2024-02-29');
+  assert.equal(normalizeDateString('2024-2-9'), '2024-02-09');
+  assert.equal(normalizeDateString('29/02/2024', 'DMY'), '2024-02-29');
+  assert.equal(normalizeDateString('02/29/2024', 'MDY'), '2024-02-29');
+});
+
 test('Diagnostic Engine & Incremental Column Re-Diagnosis (v2.0)', () => {
   const csv = [
     'order_id,email,phone,address,postal_code,order_date,notes',

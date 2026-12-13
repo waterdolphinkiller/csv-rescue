@@ -18,15 +18,19 @@ function isValidCalendarDate(year, month, day) {
   return dt.getUTCFullYear() === year && dt.getUTCMonth() === month - 1 && dt.getUTCDate() === day;
 }
 
+// Validate the time without shifting the source calendar day into another time zone.
+const TIME_SUFFIX = /^[T ](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:[01]\d|2[0-3]):?[0-5]\d)?$/i;
+
 export function normalizeDateString(val, preference = 'DMY') {
   const v = (val || '').trim();
   if (!v) return val;
 
-  const iso = v.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(.*)$/);
+  const iso = v.match(/^(\d{4})([-/])(\d{1,2})\2(\d{1,2})([T ].+)?$/i);
   if (iso) {
+    if (iso[5] && !TIME_SUFFIX.test(iso[5])) return val;
     const y = Number(iso[1]);
-    const mo = Number(iso[2]);
-    const da = Number(iso[3]);
+    const mo = Number(iso[3]);
+    const da = Number(iso[4]);
     if (!isValidCalendarDate(y, mo, da)) return val;
     return `${String(y).padStart(4, '0')}-${String(mo).padStart(2, '0')}-${String(da).padStart(2, '0')}`;
   }
@@ -222,12 +226,13 @@ export function executeRule(table, rule, options = {}) {
 
     case 'remove_repeated_headers': {
       description = 'Remove repeated header rows inside data body';
-      const sig = nextHeaders.map((h) => h.trim().toLowerCase()).join('|');
+      const headers = nextHeaders.map((h) => h.trim().toLowerCase());
       const kept = [];
       const removedRecords = [];
       for (let i = 0; i < nextRows.length; i++) {
         const r = nextRows[i];
-        if (!r.isBlank && r.cells.map((c) => (c ?? '').trim().toLowerCase()).join('|') === sig) {
+        if (!r.isBlank && r.cells.length === headers.length &&
+            r.cells.every((c, j) => (c ?? '').trim().toLowerCase() === headers[j])) {
           removedRows++;
           affectedRows++;
           removedRecords.push([i, r]);
