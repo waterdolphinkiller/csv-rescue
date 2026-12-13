@@ -222,12 +222,13 @@ export function executeRule(table, rule, options = {}) {
 
     case 'remove_repeated_headers': {
       description = 'Remove repeated header rows inside data body';
-      const sig = nextHeaders.map((h) => h.trim().toLowerCase()).join('|');
+      const headers = nextHeaders.map((h) => h.trim().toLowerCase());
       const kept = [];
       const removedRecords = [];
       for (let i = 0; i < nextRows.length; i++) {
         const r = nextRows[i];
-        if (!r.isBlank && r.cells.map((c) => (c ?? '').trim().toLowerCase()).join('|') === sig) {
+        if (!r.isBlank && r.cells.length === headers.length &&
+            r.cells.every((c, j) => (c ?? '').trim().toLowerCase() === headers[j])) {
           removedRows++;
           affectedRows++;
           removedRecords.push([i, r]);

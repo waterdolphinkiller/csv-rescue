@@ -79,6 +79,21 @@ test('Fault-tolerant Streaming Parser & AbortController: isolates unclosed quote
   );
 });
 
+test('header_comparison_respects_columns', () => {
+  const rule = { ruleId: 'remove_repeated_headers', params: {} };
+  const data = parseCsv('a|b,c\na,b|c\n', { delimiter: ',' });
+  const unchanged = executeRule(data, rule);
+  assert.equal(unchanged.removedRows, 0);
+  assert.deepEqual(unchanged.nextTable.rows, data.rows);
+
+  const mixed = parseCsv('a|b,c\na,b|c\n A|B , C \na|b|c\n', { delimiter: ',' });
+  const result = executeRule(mixed, rule);
+  assert.equal(result.removedRows, 1);
+  assert.deepEqual(result.nextTable.rows.map(r => r.cells), [['a', 'b|c'], ['a|b|c']]);
+  const restored = applyInversePatch(result.nextTable, result.inversePatch);
+  assert.deepEqual(restored.rows, mixed.rows);
+});
+
 test('Diagnostic Engine & Incremental Column Re-Diagnosis (v2.0)', () => {
   const csv = [
     'order_id,email,phone,address,postal_code,order_date,notes',
